@@ -24,7 +24,26 @@ When the session goes idle after each exchange, opencode-coach:
 | **AGENTS.md** | Project memory you keep re-explaining |
 | **Feature** | opencode features you are not using |
 
-## Install (verified against opencode 1.17.9)
+## Install — one-click (recommended)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/cytsaiap-xyz/opencode-coach/master/install.sh | bash
+```
+
+Or from a clone:
+
+```bash
+git clone https://github.com/cytsaiap-xyz/opencode-coach.git
+cd opencode-coach && ./install.sh
+```
+
+The script copies the source into `~/.config/opencode/plugins/`, writes the
+entry and `tsconfig.json`, installs the runtime deps
+(`@opentui/solid`, `solid-js`, `@opencode-ai/sdk`), and registers the plugin in
+`~/.config/opencode/tui.json` — **merging**, so your other plugins are left
+untouched. It is safe to re-run. Then fully quit and relaunch opencode.
+
+## Install — manual (what the script does)
 
 A TUI plugin is **not** a server plugin: it is registered in `tui.json` (not
 `opencode.json`), its `.tsx` is transpiled by Bun at load time with the
