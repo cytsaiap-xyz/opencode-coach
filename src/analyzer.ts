@@ -29,7 +29,7 @@ export async function analyze(
   messages: PromptMessage[],
   config: CoachConfig,
 ): Promise<Recommendation[]> {
-  const model = await resolveModel(client as any, config.model)
+  const model = await resolveModel(client, config.model)
   if (!model) return []
 
   const system = buildSystemPrompt(config.categories, FEATURES)

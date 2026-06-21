@@ -23,7 +23,7 @@ import { createSignal } from "solid-js"
 import type { JSX } from "solid-js"
 import { createEngine } from "./engine"
 import { analyze } from "./analyzer"
-import { DEFAULT_CONFIG, type CoachConfig } from "./types"
+import { DEFAULT_CONFIG, type CoachConfig, type Recommendation } from "./types"
 import type { PluginOptions } from "@opencode-ai/plugin"
 import { toAnalyzerClient, fetchPromptMessages } from "./adapter"
 import { CoachSidebar } from "./sidebar"
@@ -52,7 +52,7 @@ export const tui: TuiPlugin = async (api, options, _meta) => {
   const getConfig = () => readConfig(options)
 
   // Reactive signal — set by the engine when new recommendations arrive
-  const [recs, setRecs] = createSignal([] as import("./types").Recommendation[])
+  const [recs, setRecs] = createSignal([] as Recommendation[])
 
   // Build the engine using the adapter-wrapped client
   const engine = createEngine({
@@ -61,12 +61,17 @@ export const tui: TuiPlugin = async (api, options, _meta) => {
     analyze: (parentSessionID, messages) =>
       analyze(toAnalyzerClient(api.client), parentSessionID, messages, getConfig()),
     setRecommendations: (r) => setRecs(r),
-    log: (m) =>
-      void api.client.app.log({
-        service: "opencode-coach",
-        level: "warn",
-        message: m,
-      }),
+    log: (m) => {
+      try {
+        void api.client.app.log({
+          service: "opencode-coach",
+          level: "warn",
+          message: m,
+        })
+      } catch {
+        /* ignore logging failures */
+      }
+    },
   })
 
   // Subscribe to session.idle — api.event.on() returns an unsubscribe fn (SPIKE.md §3)
