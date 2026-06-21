@@ -77,3 +77,46 @@ test("never throws when analyze rejects; logs instead", async () => {
   await engine.onIdle("s1")
   expect(logged).toContain("nope")
 })
+
+test("failed run does not consume the message count", async () => {
+  let runs = 0
+  let shouldThrow = true
+  const engine = createEngine({
+    analyze: async () => {
+      runs++
+      if (shouldThrow) throw new Error("analyze failed")
+      return [rec("a")]
+    },
+    getMessages: async () => [{ role: "user", text: "hi" }],
+    getConfig: () => DEFAULT_CONFIG,
+    setRecommendations: () => {},
+    log: () => {},
+  })
+  // First call: analyze throws, counter should NOT advance
+  await engine.onIdle("s1")
+  expect(runs).toBe(1)
+
+  // Make analyze succeed without changing message count
+  shouldThrow = false
+  // Second call: same message count, but first run failed, so should retry
+  await engine.onIdle("s1")
+  expect(runs).toBe(2)
+})
+
+test("concurrent re-entrancy guard prevents duplicate analysis", async () => {
+  let runs = 0
+  const engine = createEngine({
+    analyze: async () => {
+      runs++
+      await Promise.resolve()
+      return [rec("a")]
+    },
+    getMessages: async () => [{ role: "user", text: "hi" }],
+    getConfig: () => DEFAULT_CONFIG,
+    setRecommendations: () => {},
+  })
+  // Fire two concurrent onIdle calls
+  await Promise.all([engine.onIdle("s1"), engine.onIdle("s1")])
+  // Second call should hit the running guard, so analyze only called once
+  expect(runs).toBe(1)
+})

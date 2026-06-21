@@ -26,13 +26,13 @@ export function createEngine(deps: EngineDeps) {
       const userCount = messages.filter((m) => m.role === "user").length
       const prev = lastUserCount.get(sessionID) ?? 0
       if (userCount <= prev) return
-      lastUserCount.set(sessionID, userCount)
 
       const incoming = await deps.analyze(sessionID, messages)
       const merged = mergeRecommendations(current, incoming, seen, config.maxItems)
       seen = merged.seen
       current = merged.next
       deps.setRecommendations(current)
+      lastUserCount.set(sessionID, userCount)
     } catch (e) {
       deps.log?.(`opencode-coach: analysis failed: ${String(e)}`)
     } finally {
