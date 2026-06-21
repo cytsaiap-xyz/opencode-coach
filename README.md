@@ -24,29 +24,66 @@ When the session goes idle after each exchange, opencode-coach:
 | **AGENTS.md** | Project memory you keep re-explaining |
 | **Feature** | opencode features you are not using |
 
-## Install
+## Install (verified against opencode 1.17.9)
 
-Copy or symlink this directory into:
+A TUI plugin is **not** a server plugin: it is registered in `tui.json` (not
+`opencode.json`), its `.tsx` is transpiled by Bun at load time with the
+`@opentui/solid` JSX runtime, and `@opentui/solid` must be installed where the
+plugin can resolve it. The steps below reflect what actually works — the older
+"symlink into `plugin/`" approach does **not** load TUI plugins.
 
-- **Global:** `~/.config/opencode/plugin/opencode-coach`
-- **Project:** `.opencode/plugin/opencode-coach`
+Using the global plugins dir (`~/.config/opencode/plugins/`):
 
-Then restart opencode. The plugin is automatically activated when opencode
-detects the `tui` export.
+1. **Copy the source** into `~/.config/opencode/plugins/opencode-coach-src/`
+   (the 12 files under `src/`).
+
+2. **Create the entry** `~/.config/opencode/plugins/opencode-coach.ts` —
+   it must **default-export `{ id, tui }`** (opencode's loader reads
+   `defaultExport.tui`):
+
+   ```ts
+   import { tui } from "./opencode-coach-src/index"
+   export default { id: "opencode-coach", tui }
+   ```
+
+3. **Add a `tsconfig.json`** in `~/.config/opencode/plugins/` so Bun transpiles
+   the Solid JSX with the right runtime (without this, Bun defaults to React and
+   the plugin fails to load with `Could not resolve "react/jsx-dev-runtime"`):
+
+   ```json
+   { "compilerOptions": { "jsx": "preserve", "jsxImportSource": "@opentui/solid" } }
+   ```
+
+4. **Install runtime deps** in that dir (`@opentui/solid` is NOT bundled in the
+   opencode binary):
+
+   ```bash
+   cd ~/.config/opencode/plugins
+   bun add @opentui/solid solid-js @opencode-ai/sdk
+   ```
+
+5. **Register the plugin** in `~/.config/opencode/tui.json`:
+
+   ```json
+   { "$schema": "https://opencode.ai/tui.json", "plugin": ["./plugins/opencode-coach.ts"] }
+   ```
+
+6. **Fully quit and relaunch opencode**, then complete one turn so the session
+   goes idle — tips appear in the right sidebar.
 
 ## Config
 
-Pass options via the opencode config `plugin` array:
+Options are passed as the second element of the `tui.json` plugin entry:
 
-```jsonc
-// opencode.json or ~/.config/opencode/config.json
+```json
 {
+  "$schema": "https://opencode.ai/tui.json",
   "plugin": [
-    ["./path/to/opencode-coach", {
+    ["./plugins/opencode-coach.ts", {
       "enabled": true,
       "categories": ["prompting", "agents", "memory", "feature"],
       "maxItems": 5,
-      "model": "anthropic/claude-3-5-sonnet-20241022"
+      "model": "anthropic/claude-sonnet-4-6"
     }]
   ]
 }

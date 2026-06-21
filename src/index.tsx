@@ -85,27 +85,19 @@ export const tui: TuiPlugin = async (api, options, _meta) => {
   // ---------------------------------------------------------------------------
   // Slot registration
   //
-  // TuiSlotPlugin is Omit<SolidPlugin<TuiSlotMap, TuiSlotContext>, "id"> from
-  // @opentui/solid (not installed). We build the object structurally and cast.
-  // The render function receives (ctx: TuiSlotContext, props: TuiSlotProps<Name>)
-  // as documented in SPIKE.md §2.
+  // Real API shape, confirmed against opencode v1.17.9 source and the
+  // opencode-plugin-tps reference: register({ order, slots: { <slot>(ctx, props) } }).
+  // Each slot is its own render fn keyed by slot name — NOT a single render that
+  // switches on props.name. TuiSlotPlugin is Omit<SolidPlugin<...>, "id"> from
+  // @opentui/solid; we build the object structurally and cast (the only type-gap cast).
   // ---------------------------------------------------------------------------
-  const slotPlugin = {
-    render(_ctx: unknown, props: { name: string; session_id?: string; title?: string }): JSX.Element {
-      if (props.name === "sidebar_title") {
-        // sidebar_title slot: props has session_id, title, share_url?
-        // We replace the title with "Coach" by returning our own element.
-        // Cast to JSX.Element — the real type comes from @opentui/solid at runtime.
-        return (<text bold>Coach</text>) as unknown as JSX.Element
-      }
-      if (props.name === "sidebar_content") {
-        // sidebar_content slot: props has session_id
-        return (<CoachSidebar recs={recs} />) as unknown as JSX.Element
-      }
-      // Unknown slot — return nothing (null casts to void-safe JSX)
-      return null as unknown as JSX.Element
+  api.slots.register({
+    order: 200,
+    slots: {
+      sidebar_title: (_ctx: unknown, _props: { session_id: string; title: string }) =>
+        (<text bold>Coach</text>) as unknown as JSX.Element,
+      sidebar_content: (_ctx: unknown, _props: { session_id: string }) =>
+        (<CoachSidebar recs={recs} />) as unknown as JSX.Element,
     },
-  } as unknown as TuiSlotPlugin
-
-  api.slots.register(slotPlugin)
+  } as unknown as TuiSlotPlugin)
 }
