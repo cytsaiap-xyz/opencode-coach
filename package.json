@@ -1,0 +1,15 @@
+{
+  "name": "opencode-coach",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "opencode usage-coaching sidebar plugin",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": {
+    "@opencode-ai/plugin": "1.17.9",
+    "@opencode-ai/sdk": "1.17.9"
+  },
+  "devDependencies": {
+    "typescript": "^5",
+    "solid-js": "^1"
+  }
+}
