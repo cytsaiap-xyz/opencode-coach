@@ -47,6 +47,7 @@ bunx tsc --noEmit  # type check
 - `@opentui/solid` 沒有內建在 opencode binary，必須在 plugins 目錄 `bun add @opentui/solid solid-js @opencode-ai/sdk`
 - 改完設定或程式碼要**完全關閉並重啟 opencode**，且要跑完一輪對話讓 session idle，tips 才會出現
 - 分析用的是使用者自己的模型 → 每輪多一次模型呼叫的成本；`model` config 可指定較便宜的模型
+- **session.idle 會被 multi-agent 工具風暴化**（933d34d 修復，2026-07-16）：dynflow／原生 subagent 的每個 child session 完成都發 `session.idle`；修復前 coach 對每個 idle 都開一次性分析 session（create+prompt+delete），慢儲存（NFS home）上高頻寫入偶發 `Failed query: insert into "part"`，症狀掛在幾十個各不相同的 sessionID 上、且只在 multi-agent 工具執行時發生。→ `index.tsx` 的 idle handler 用 `api.state.session.get(sid)?.parentID` 過濾 child session（同步查詢、fail-open）；任何新的 idle-triggered 功能都必須沿用這個 guard。
 
 ## 相關專案
 - **opencode-HWtrack**（`../opencode-HWtrack`，repo 名 opencode-hwtracker）：姊妹專案，共用同一套 TUI sidebar 技術（@opentui/solid、tui.json 註冊、install.sh merge 手法）；HWtrack 偵測硬體瓶頸，本專案給使用教練建議。本專案先解決了 TUI plugin 註冊/JSX 的坑，HWtrack 的 sidebar 沿用
