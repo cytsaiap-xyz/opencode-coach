@@ -75,8 +75,21 @@ export const tui: TuiPlugin = async (api, options, _meta) => {
   })
 
   // Subscribe to session.idle — api.event.on() returns an unsubscribe fn (SPIKE.md §3)
+  //
+  // Child-session guard (2026-07-15): multi-agent tools (dynflow, native
+  // subagents) spawn child sessions that each emit session.idle on
+  // completion — an idle STORM. Coaching only follows the MAIN conversation,
+  // and every uncoached idle previously spawned a fresh analysis session
+  // (create+prompt+delete), which on slow storage (NFS home) produced
+  // intermittent `Failed query: insert into "part"` errors. Skip any session
+  // that has a parentID; api.state.session.get is a synchronous state lookup
+  // (tui.d.ts TuiState.session.get), fail-open when the session is unknown.
   const unsub = api.event.on("session.idle", (event) => {
-    void engine.onIdle(event.properties.sessionID)
+    const sid = event.properties.sessionID
+    try {
+      if (api.state.session.get(sid)?.parentID) return
+    } catch { /* fail-open: unknown lookup problems must not disable coaching */ }
+    void engine.onIdle(sid)
   })
 
   // Register cleanup — api.lifecycle.onDispose() is confirmed in tui.d.ts lines 412-415
